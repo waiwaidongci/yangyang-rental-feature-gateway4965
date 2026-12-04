@@ -1,12 +1,13 @@
 """Route actions for the rental search feature gateway."""
 
-from . import aggregation, context, events, gateway, registry
+from . import aggregation, context, events, gateway, leasing, registry
 
 
 def configure(db):
     context.configure(db)
     events.configure(db)
     registry.configure(db)
+    leasing.configure(db)
 
 
 ACTIONS = {
@@ -32,4 +33,14 @@ ACTIONS = {
     "batch-vectors": gateway.batch,
     "verify-vector": gateway.verify,
     "vector-readiness": gateway.readiness,
+    "lease-vector": leasing.lease,
+    "confirm-vector": leasing.confirm,
+    "read-adoption": leasing.readback,
+    "lease-status": leasing.status,
 }
+
+# Writes that must keep their domain semantics across retries; generic idempotency
+# receipts would otherwise freeze a lease/confirmation before the rules re-run.
+REPLAY_ACTIONS = tuple(name for name in ACTIONS if name not in {
+    "lease-vector", "confirm-vector", "read-adoption", "lease-status"
+})

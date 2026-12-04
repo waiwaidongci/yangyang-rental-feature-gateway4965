@@ -28,3 +28,46 @@ Content-Type: application/json
   "behavior_window_hours": 48,
   "stale_hours": 12
 }
+
+###
+
+POST {{base}}/v1/actions/lease-vector
+Content-Type: application/json
+
+{
+  "consumer": "lease-ranker",
+  "accepted_versions": [1],
+  "session": "r218",
+  "district": "station",
+  "channel": "web",
+  "query": "studio near metro",
+  "budget_cents": 245000,
+  "as_of": "2026-12-02T18:00:00Z"
+}
+
+###
+
+POST {{base}}/v1/actions/confirm-vector
+Content-Type: application/json
+
+{
+  "lease_id": "lease-replace-with-lease-vector-response"
+}
+
+###
+
+POST {{base}}/v1/actions/read-adoption
+Content-Type: application/json
+
+{
+  "lease_id": "lease-replace-with-lease-vector-response"
+}
+
+###
+
+POST {{base}}/v1/actions/lease-status
+Content-Type: application/json
+
+{
+  "session": "r218"
+}

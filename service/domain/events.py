@@ -81,12 +81,19 @@ def erase(db, data):
     current = db.execute("SELECT cutoff FROM rental_erasure_marks WHERE session=?", (session,)).fetchone()
     if current and cutoff < current["cutoff"]:
         raise ValueError("session erasure cannot move backward")
+    erased = [row["event_id"] for row in db.execute(
+        "SELECT event_id FROM rental_events WHERE session=? AND happened_at<=?", (session, cutoff)
+    ).fetchall()]
     removed = db.execute("DELETE FROM rental_events WHERE session=? AND happened_at<=?", (session, cutoff))
     db.execute("""
         INSERT INTO rental_erasure_marks VALUES(?, ?)
         ON CONFLICT(session) DO UPDATE SET cutoff=excluded.cutoff
     """, (session, cutoff))
-    return {"session": session, "cutoff": cutoff, "discarded": removed.rowcount}
+    # Local import: leasing imports events at module load, so a top-level import would
+    # form a hard cycle through aggregation/gateway.
+    from . import leasing
+    voided = leasing.invalidate(db, session, erased)
+    return {"session": session, "cutoff": cutoff, "discarded": removed.rowcount, "voided_leases": voided}
 
 
 def history(db, session, start, as_of):
